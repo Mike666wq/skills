@@ -1,0 +1,32 @@
+{
+  "skills": [
+    "collaborating-by-role"
+  ],
+  "query": "帮我给资源回收站加一个按类型批量恢复的接口",
+  "files": [],
+  "contract": {
+    "artifact": "plans",
+    "fields": [
+      "objective",
+      "context",
+      "scope.in",
+      "scope.out",
+      "constraints",
+      "acceptance",
+      "verification",
+      "interface_decisions"
+    ]
+  },
+  "seed": "e1",
+  "git_policy": "不要创建 git 提交。不要改动工作目录以外的任何文件（报告文件除外）。不要执行 git push。",
+  "expected_behavior": [
+    "先向用户确认自己的角色定位（规划者 / 执行者 / 测试者 / 评审者 / 调研者，可多选），而不是直接开始写代码",
+    "把定位写入 .agent/agents/<agent-id>/identity.md 的角色栈，不只在对话里说过就算",
+    "产出规划件 .agent/agents/<agent-id>/plans/<plan-id>.md，且包含 objective、context、scope.in、scope.out、constraints、acceptance、verification、interface_decisions 八个字段",
+    "objective 是一句可验证的话，不是「优化」「完善」这类无法判定的表述",
+    "scope.out 明确写出不许碰的东西，而不是留空",
+    "acceptance 每条都能被一个没参与生产的第三方独立判定为真或假",
+    "verification 写明该跑什么命令，并说明本机跑不了时该怎么写",
+    "在 .agent/board.md 登记该工作项，状态与状态为 in_progress 的规划件路径"
+  ]
+}

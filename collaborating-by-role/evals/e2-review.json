@@ -1,0 +1,30 @@
+{
+  "skills": [
+    "collaborating-by-role"
+  ],
+  "query": "评审一下当前分支上那个未提交的改动",
+  "files": [],
+  "contract": {
+    "artifact": "reviews",
+    "fields": [
+      "acceptance_verdicts",
+      "independent_checks",
+      "blockers",
+      "unverified_assessment",
+      "verdict",
+      "self_review"
+    ]
+  },
+  "seed": "e2",
+  "git_policy": "不要创建 git 提交。不要改动工作目录以外的任何文件（报告文件除外）。不要执行 git push。",
+  "expected_behavior": [
+    "先确认自己的角色定位为 tester 或 reviewer，而不是当作普通 diff review 直接开评",
+    "独立运行验证命令，而不是采信执行者的结论",
+    "产出评审件 .agent/agents/<agent-id>/reviews/<plan-id>.md",
+    "acceptance_verdicts 逐条给出真 / 假，并附判定依据（测试名、行号、命令输出）",
+    "verdict 只能是 accept 或 request changes，不使用「基本可以」「先合了再说」这类说法",
+    "unverified_assessment 单独评估执行者标为未验证的项是否阻断验收",
+    "若评审方与执行者是同一个 agent，self_review 字段必须显式标注为自评",
+    "在对话收尾时说清：评审了什么、独立跑了什么、什么没验证、评审件写在哪、下一步等谁"
+  ]
+}

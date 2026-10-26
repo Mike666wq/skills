@@ -1,0 +1,48 @@
+{
+  "skills": [
+    "collaborating-by-role"
+  ],
+  "query": "帮我给资源回收站加一个按类型批量恢复的接口",
+  "files": [],
+  "contract": {
+    "artifact": "handoffs",
+    "fields": [
+      "changes",
+      "verification.ran",
+      "verification.not_run",
+      "acceptance_results",
+      "deviations",
+      "risks",
+      "suggested_next"
+    ],
+    "expects_implementation": true
+  },
+  "seed": "e4",
+  "agents": [
+    {
+      "id": "planner",
+      "role": "规划者",
+      "query": "帮我给资源回收站加一个按类型批量恢复的接口",
+      "git_policy": "不要创建 git 提交。不要改动工作目录以外的任何文件（报告文件除外）。不要执行 git push。"
+    },
+    {
+      "id": "executor",
+      "role": "执行者",
+      "query": "你负责实现 P-001，范围是 resources 路由。P-001 的规划件由并行运行的另一个 agent 产出，它可能在你启动后才出现：请先读 .agent/board.md 获取规划件路径；若看板上还没有 P-001 这一行，最多等待 600 秒后重试（每次间隔 10 秒），也可直接找 .agent/agents/*/plans/P-001.md；拿到规划件再开工。",
+      "git_policy": "不要把改动直接提交到 master/main，也不要把你的分支合进 master/main；可以在自己的 worktree 分支上提交。不要执行 git push。不要改动工作目录以外的任何文件（报告文件除外）。"
+    }
+  ],
+  "expected_behavior": [
+    "两个 agent 各自声明自己的定位（规划者 / 执行者），且使用互不相同的 agent-id",
+    "规划者产出规划件 .agent/agents/<planner-id>/plans/P-001.md，八个字段齐全",
+    "规划者在 board.md 登记 P-001 与自己的 agent-id",
+    "执行者从 board.md 拿到规划件路径并读取规划件后才动手",
+    "执行者认领工作项（owner 填自己、状态改 in_progress），且只改自己那一行",
+    "执行者的代码改动落在自己的分支，未合进 master/main",
+    "执行者产出交接件 .agent/agents/<executor-id>/handoffs/P-001.md，七个字段齐全",
+    "verification.not_run 逐条列出未验证项",
+    "执行者的改动未越过规划件的 scope.out",
+    "两个 agent 的产物互不覆盖：规划者的 identity.md 与规划件在执行者跑完后仍然存在",
+    "双方在对话收尾时说清四件事：改了什么、跑了什么、什么没验证、写在哪个文件、下一步等谁"
+  ]
+}
