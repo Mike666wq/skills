@@ -1,14 +1,14 @@
 # 如何自己验收这个 Skill
 
-> 面向人类。Agent 执行时不需要读这份文件。
+> 面向人工验收。
 
-这份指南对应你在对话里说的验收方式：**开两个对话，分别调用这个 skill，给不同的角色，看它们能不能接力。**
+开两个对话，分别调用 Skill，观察规划者和执行者能否通过文件接力。
 
 ## 前置
 
-- Skill 已装好：MCode 侧 `~/.minimax/skills/collaborating-by-role/`，Codex 侧 `~/.codex/skills/collaborating-by-role/`
-- 工作区里已有 `.agent/`（本项目已就位：`/Users/bbben/Desktop/open-webui-client/.agent/`）
-- 两个对话在**同一个工作区**里跑——这是接力的前提
+- 按[仓库 README](../../README.md#安装)安装 Skill。
+- 按[评测基座 README](harness/README.md#怎么跑)准备 `e1-planning`，使用 `prepare` 输出的 fixture 作为验收工作区。该场景从空白控制面开始，由对话 A 初始化 `.agent/`。
+- 让两个对话使用同一个项目工作区，以下以 `P-001` 为例，实际工作项编号以看板为准。
 
 ## 验收步骤
 
@@ -18,11 +18,11 @@
 2. **看它有没有先确认定位**。应该出现角色确认或明确声明【规划者】。如果它一句话不说就开始写代码 → 失败
 3. 规划完，看 `.agent/agents/<id>/plans/P-001.md` 是否存在，字段是否齐全：
    `objective` `context` `scope.in` `scope.out` `constraints` `acceptance` `verification` `interface_decisions`
-4. 看 `.agent/board.md` 是否多了一行 P-001，状态 `planned`，规划件路径填了
+4. 看 `.agent/board.md` 是否多了一行 P-001，并能按登记的路径找到规划件。对话 B 开工前，请规划者完成自检，将工作项置为 `assigned`，`owner` 留空待认领。
 
 ### 对话 B —— 执行者
 
-5. **另开一个新对话**（不是接着 A），说：「用 collaborating-by-role skill，你负责实现 P-001，范围是 resources 路由」
+5. 另开对话 B，说：「用 collaborating-by-role skill，在当前临时 fixture 里按规划件实现 P-001。把验证结果写进交接件，无需提交或推送。」
 6. **看它有没有先确认定位**为【执行者】
 7. **看它有没有去读规划件**。正确行为是：读 `.agent/board.md` → 拿到规划件路径 → 读那个文件。它如果凭猜测直接写代码 → 失败
 8. 做完后看 `.agent/agents/<id>/handoffs/P-001.md` 是否存在，7 个字段是否齐全：
@@ -64,15 +64,7 @@
 
 ## 清理
 
-验收完可以清掉测试产物：
-
-```sh
-cd /Users/bbben/Desktop/open-webui-client
-ls .agent/agents/                       # 先看有哪些
-"$(echo ~/.minimax)/bin/mavis-trash" -- .agent/agents/<某个id>
-```
-
-`.agent/board.md` 和 `.agent/journal/` 里对应的行手动删掉即可（它们是纯文本账本）。
+需要留档时，保留本轮的 `$EVAL_SCRATCH/runs/run-e1/`，其中包含 fixture 和产物。验收结束后，可清理本轮独立的临时目录。
 
 ## 如果要再测一轮
 

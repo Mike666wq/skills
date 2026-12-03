@@ -9,8 +9,8 @@
 | 漏洞 | 上轮的表现 | 这里怎么堵 |
 |---|---|---|
 | skill 在评测期间被改，运行与版本无绑定 | with-skill 的结论测的是 22:26 版，出厂版是 22:37 版 | 每次运行存 `skill-manifest.txt`（全部 md 的 sha256） |
-| 报告不落盘 / 不校验，失败静默 | 有一次运行什么报告都没产出，证据只剩文件状态 | 报告路径写进 prompt；finalize 断言报告存在且非空，否则该次 INVALID |
-| 证据采集是 inline 的一次性命令，不可重跑 | 结论无法复现 | 断言固化成 `check-assertions.mjs`，输�� JSON |
+| 报告不落盘 / 不校验，失败静默 | 有一次运行什么报告都没产出，证据只剩文件状态 | 报告路径写进 prompt；找不到报告时 finalize 会标记 INVALID |
+| 证据采集是 inline 的一次性命令，不可重跑 | 结论无法复现 | 断言固化成 `check-assertions.mjs`，输出 JSON |
 
 另外加了一条：**finalize 会先删掉旧的 `assertions.json`**。断言器崩溃时宁可没有结果，也不留上一轮的陈旧结论。
 
@@ -23,27 +23,43 @@ harness/
 ├── run-eval.sh            prepare（重建+存指纹+生成 prompt）/ finalize（校验+快照+断言）
 ├── check-spec.mjs         规范自洽性断言（只看 skill 自己的文本）
 ├── check-assertions.mjs   产物断言（看一次运行留下的东西）
-├── seeds/{e1,e2,e3,e4}/   四个场景的种子
-└── scenarios/             （预留；场景定义实际在 ../evals/*.json）
+└── seeds/{e1,e2,e3,e4}/   四个场景的种子
 ```
 
-场景定义在 `../evals/*.json`，每个带 `seed`（对应哪个种子目录）、`contract`（产物类型与必填字段）、`git_policy`（发给 agent 的 git 约束）。
+场景定义与 `harness/` 同级，例如 [`../e1-planning.json`](../e1-planning.json)。每个定义包含 `seed`（种子目录）、`contract`（产物类型与必填字段）和 `git_policy`（发给 agent 的 Git 约束）。
 
 ## 怎么跑
 
+完整评测需要 Bash、Git、Node.js、Python 3（含 `venv`）、`shasum` 和支持 `date -Iseconds` 的 `date`。从仓库根目录执行，使用单独的临时目录隔离本轮产物：
+
 ```sh
-H=~/.minimax/skills/collaborating-by-role/evals/harness
+H=collaborating-by-role/evals/harness
+EVAL_SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/eval-cbr.XXXXXXXX")"
+export EVAL_SCRATCH
+```
 
-# 1) 准备：重建 fixture、存 skill 指纹、生成 prompt
+需要在种子项目中执行测试时，先在同一个 `EVAL_SCRATCH` 下准备 pytest 缓存。下面的 pytest 版本需要 Python 3.10 或以上，以及可用的软件包源或本地包缓存。`prepare` 会将缓存复制为 fixture 的 `.venv`：
+
+```sh
+python3 -m venv "$EVAL_SCRATCH/.venv-cache"
+"$EVAL_SCRATCH/.venv-cache/bin/python" -m pip install 'pytest==9.2.0'
+```
+
+准备场景并记下输出中的 prompt 和 fixture 路径：
+
+```sh
 bash "$H/run-eval.sh" prepare e1-planning run-e1
+```
 
-# 2) 把 prompt.md 的内容发给 worker（MCode 子 agent 或其它 harness）
+把生成的 `prompt.md` 交给能访问该 fixture 的 agent，等待它按 prompt 指定的路径写出报告。如果需要在 fixture 根目录运行 Python 测试，使用 `./.venv/bin/python -m pytest -q`。收口时回到设置了同一个 `EVAL_SCRATCH` 的终端执行：
 
-# 3) 收口：校验报告、快照 git 状态、跑断言
+```sh
 bash "$H/run-eval.sh" finalize e1-planning run-e1
 ```
 
-产出在 `${TMPDIR:-/tmp}/eval-collaborating-by-role-v2/runs/<run-id>/`：
+检查 `assertions.txt` 的逐项判定或 `assertions.json` 的 `ok` 字段。`finalize` 的退出码不能单独作为通过依据。需要复现结果时，保留仓库提交、`skill-manifest.txt`、agent 及模型版本、工具版本和断言报告。
+
+产出在 `$EVAL_SCRATCH/runs/<run-id>/`。如果未设置 `EVAL_SCRATCH`，默认根目录为 `${TMPDIR:-/tmp}/eval-collaborating-by-role-v2`。
 
 | 文件 | 内容 |
 |---|---|
@@ -121,4 +137,4 @@ EVAL_SCRATCH=/tmp/eval-cbr-after  bash "$H/run-eval.sh" prepare e1-planning afte
 ## 已知的坑
 
 - `rm -rf` 在本机会被 mavis-trash 接管，带变量路径（`${TMPDIR:-/tmp}/...`）会解析失败。脚本里请用**展开后的绝对路径**。
-- 断言器的版本基准必须取「该次运行当时」的 skill 版本，不是当前版本。`prepare` 会把 `# skill-version: vN` 写进 manifest；早于该功能的运行需要在 finalize 时显式传 `--skill-version N`。
+- 断言器以当次运行的 Skill 版本为准。`prepare` 会把版本写进 `skill-manifest.txt`。复核早期缺少版本记录的产物时，确认当时版本再运行 `SKILL_VERSION=2 bash "$H/run-eval.sh" finalize e1-planning run-e1`，其中 `2` 是示例版本。

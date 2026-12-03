@@ -32,56 +32,61 @@
 
 ## 安装
 
-**MCode**（`~/.minimax/skills/`）:
+从 GitHub 默认分支 `main` 获取仓库：
 
 ```sh
+git clone --branch main https://github.com/Mike666wq/skills.git
+cd skills
+```
+
+按宿主选择一组命令。Skill 安装只需复制目录。
+
+**MCode**（`~/.minimax/skills/`）
+
+```sh
+mkdir -p ~/.minimax/skills
 cp -R collaborating-by-role ~/.minimax/skills/
 ```
 
-**Codex**（`~/.codex/skills/`）:
+**Codex**（`~/.codex/skills/`）
 
 ```sh
+mkdir -p ~/.codex/skills
 cp -R collaborating-by-role ~/.codex/skills/
 ```
 
-装好后,新建一个对话直接说「用 collaborating-by-role skill …」即可。skill 是**按需加载**的,不会占用上下文。
+在要协作的项目工作区开启新对话，发一条带角色和任务的提示：
 
-> 装完记得对齐工作区的规范副本:`.agent/protocol.md` 的 `version:` 要与 skill 当前版本一致,不一致时 agent 会先对齐再动手。
+> 用 collaborating-by-role skill。你是规划者，请在当前项目工作区为「给资源回收站增加按类型批量恢复」写规划，并把规划件路径登记到 `.agent/board.md`。
+
+如果工作区还没有 `.agent/`，Skill 会按模板初始化看板、身份和规范副本。如果已有 `.agent/protocol.md`，开工前会核对其中的 `version:`，发现版本不一致时先对齐规范副本。[Skill 入口](collaborating-by-role/SKILL.md) · [规范副本的版本对齐](collaborating-by-role/references/roles-and-files.md#规范副本的版本对齐)
 
 ## 仓库结构
 
 ```
 .
-├── README.md                      本文件
-└── collaborating-by-role/         skill 本体
-    ├── SKILL.md                   流程主干（161 行）
-    ├── references/                9 份引用件：角色契约、交接契约、模板、失败对照
-    └── evals/                     评测基座与结论
-        ├── VERDICT.md             评测判定（出厂基线 vs 修复后逐项对照）
-        ├── HOW-TO-VALIDATE.md     人类自验指南
-        ├── e1-planning.json ~ e4-relay.json   4 个评测场景
-        └── harness/               可重跑的评测基座（见其 README）
+├── README.md
+└── collaborating-by-role/
+    ├── SKILL.md                   流程主干
+    ├── references/                角色契约、交接契约、模板、失败对照
+    └── evals/
+        ├── VERDICT.md             评测结论与适用边界
+        ├── HOW-TO-VALIDATE.md      人工接力验收指南
+        ├── e1-planning.json ~ e4-relay.json   四个评测场景
+        └── harness/               评测脚本与种子项目
 ```
 
-## 评测
+## 自检与评测
 
-这个 skill 的每一条行为约定都有实测支撑,不是拍脑袋写的。评测基座在 `collaborating-by-role/evals/harness/`,自包含、可重跑:
+从仓库根目录运行下面的只读自检。它需要 Node.js，无需启动 agent：
 
 ```sh
-H=collaborating-by-role/evals/harness
-bash "$H/run-eval.sh" prepare e1-planning run-e1      # 重建 fixture、存 skill 指纹、生成 prompt
-#   …把 prompt 发给 agent…
-bash "$H/run-eval.sh" finalize e1-planning run-e1     # 校验报告、快照状态、跑断言
+node collaborating-by-role/evals/harness/check-spec.mjs collaborating-by-role
 ```
 
-两套断言:
+完整评测还需要 Bash、Git、Python 3、`shasum`、支持 `date -Iseconds` 的 `date`，以及能在评测工作区运行的 agent。场景需要执行 Python 测试时，先准备 pytest 环境。评测基座按 `prepare` → 交给 agent → `finalize` 的顺序运行，依赖准备、运行命令和结果判定见 [评测基座 README](collaborating-by-role/evals/harness/README.md)。也可以按 [人工验收指南](collaborating-by-role/evals/HOW-TO-VALIDATE.md) 在独立对话中验证角色接力。
 
-- `check-spec.mjs` —— 规范内部是否自洽（16 项）
-- `check-assertions.mjs` —— 一次运行留下的产物是否合规（G1–G9 + E4 专属）
-
-当前结论:**规范自洽性 16/16,产物断言 44/44**。详细的修正记录、诚实的边界、以及 4 条待裁决的新发现,见 `collaborating-by-role/evals/VERDICT.md`。
-
-跨模型（gpt-6.1-sol）验证**按用户决定未复测**——本仓库不声称该 skill 与模型无关。
+已记录的结果为规范自洽性 **16/16**、四个场景的产物断言合计 **44/44**。跨模型（gpt-6.1-sol）验证未复测。[评测结论](collaborating-by-role/evals/VERDICT.md)
 
 ## 什么时候别用它
 
@@ -91,4 +96,4 @@ bash "$H/run-eval.sh" finalize e1-planning run-e1     # 校验报告、快照状
 
 ## 关于许可
 
-仓库当前未附 LICENSE 文件。发布到公开仓库前请自行选定并补充——本仓库的所有内容（skill 文本、评测基座、结论）都是随取随用的规范文档,没有技术上的许可障碍。
+bbben 有权授权的自有源码、原创文档和脚本按 [MIT 许可证](LICENSE) 提供。覆盖路径、当前排除项和第三方条款见[授权范围与第三方声明](THIRD_PARTY_NOTICES.md)。
